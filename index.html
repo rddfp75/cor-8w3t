@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#DDE9F2">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Correos C.S">
+<title>Correos C.S</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#DDE9F2;--ink:#1B2A4A;--red:#C8322B;--blue:#24509C;--soft:#3F4C68;--warn:#FFE9C7;--warnink:#5A3500}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Bitter,Georgia,serif;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #F2B632;outline-offset:2px}
+#app{height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top)}
+.air{height:14px;flex-shrink:0;background:repeating-linear-gradient(-45deg,var(--red) 0 16px,#fff 16px 32px,var(--blue) 32px 48px,#fff 48px 64px)}
+header{display:flex;align-items:center;gap:6px;min-height:70px;flex-shrink:0;padding:6px 18px}
+h1{margin:0;flex:1;font-size:26px;font-weight:800;line-height:1.1}
+h2{margin:0;font-size:19px;font-weight:800}
+.back{width:44px;height:44px;margin-left:-12px;border:0;background:none;display:grid;place-items:center}
+main{flex:1;min-height:0;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:16px}
+main>*{flex-shrink:0}
+p{margin:0}
+nav{display:grid;grid-template-columns:repeat(4,1fr);flex-shrink:0;background:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:58px;border:0;background:none;color:#fff;font-size:14px;font-weight:700}
+nav button.on{background:var(--red)}
+.in{width:100%;min-height:52px;padding:0 14px;border:1px solid var(--ink);background:#fff;font-size:17px}
+textarea.in{padding:12px 14px;resize:vertical;font-size:16px}
+.search{border:0;border-bottom:3px solid var(--ink)}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:600}
+label.f .in{font-weight:400}
+.stamps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stamp{border:6px dotted var(--bg);background:#fff;padding:4px;height:134px}
+.stamp span.c{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:11px 6px 7px}
+.stamp b{font-size:19px}
+.wide{min-height:54px;width:100%;border:2px solid var(--ink);background:#fff;display:flex;align-items:center;gap:14px;padding:0 14px;font-size:19px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:6px 12px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-size:15px;font-weight:700;text-align:left}
+.chip.on{background:var(--blue);color:#fff}
+.sec{min-height:46px;border:2px solid var(--ink);background:#fff;padding:0 12px;font-weight:700}
+.sec.own{background:var(--ink);color:#fff}
+.sec.new{background:none;border-style:dashed}
+.btn{min-height:54px;width:100%;border:0;background:var(--red);color:#fff;font-size:18px;font-weight:700}
+.btn2{min-height:48px;width:100%;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:700}
+.btn3{min-height:44px;border:0;background:none;padding:0;color:var(--blue);font-weight:700;text-decoration:underline;text-align:left}
+.del{color:#A3231D}
+.card{background:#fff;border:1px solid var(--ink);padding:14px;display:flex;flex-direction:column;gap:8px}
+.warn{padding:12px 14px;background:var(--warn);color:var(--warnink);font-weight:600}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.small{font-size:14px;color:var(--soft)}
+.prod{display:flex;align-items:center;gap:6px;min-height:60px;border-bottom:1px solid #A9BACB}
+.prod:last-child{border-bottom:0}
+.prod .n{flex:1;min-width:0;font-weight:600;font-size:15px;line-height:1.25}
+.prod .n small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.prod button{width:44px;height:44px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-size:22px;line-height:1}
+.prod input{width:50px;height:44px;border:0;text-align:center;font-size:19px;font-weight:700;padding:0;background:none}
+.mail{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.45 Calibri,Roboto,Arial,sans-serif;border-top:1px solid var(--ink);padding-top:12px}
+.ask{background:var(--ink);color:#fff;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ask button{min-height:50px;border:2px solid #fff;background:none;color:#fff;font-weight:700}
+.ask button.y{background:#fff;color:var(--ink)}
+#toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:600px;margin:0 auto;background:var(--ink);color:#fff;padding:14px 16px;font-weight:600;display:none;z-index:5;border:2px solid #fff}
+details>summary{min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:700;text-decoration:underline;cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details[open]>summary{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script src="app.js"></script>
+</body>
+</html>
