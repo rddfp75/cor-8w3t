@@ -221,6 +221,17 @@ function tablaImagen(v, sec) {
   g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, T + 1, alto - 3);
   return cv;
 }
+/* la misma tabla como tabla de verdad, para que Outlook la pegue dentro del texto y no como adjunto */
+function tablaHtml(v, sec) {
+  const B = 'border:1px solid #999999;padding:4px;font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000000;background-color:#FFFFFF;';
+  const td = (t, e) => '<td style="' + B + (e || '') + '">' + (t ? esc(t) : '&nbsp;') + '</td>', C = 'text-align:center;', N = 'font-weight:bold;text-align:center;';
+  return '<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse"><tbody><tr><td colspan="5" bgcolor="#00B050" style="' + B + N + 'background-color:#00B050;font-size:14pt">VADOS SANITARIOS - ' + esc(SECC.find((s) => s[0] === sec)[1].toUpperCase()) + ' - ' + esc(v.mes) + ' ' + v.anio + '</td></tr><tr>' +
+    ['VADO', 'MATRÍCULA', 'ESTADO', 'INCIDENCIA', 'MEDIDAS CORRECTORAS'].map((t) => td(t, N)).join('') + '</tr>' +
+    FILAS.filter((f) => f.sec === sec).map((f) => { const r = v.r[f.id], no = r.est === 'NO'; return '<tr>' + td(f.n) + td(f.cod, C) + td(estado(r), C + (no ? 'font-weight:bold;color:#C00000;' : '')) + td(no ? r.inc.trim() : '') + td(no ? medida(r.sap) : '', C) + '</tr>'; }).join('') + '</tbody></table>';
+}
+function tablaTexto(v, sec) {
+  return FILAS.filter((f) => f.sec === sec && v.r[f.id].est).map((f) => { const r = v.r[f.id]; return f.n + ': ' + estado(r) + (r.est === 'NO' ? '. ' + r.inc.trim().replace(/\.$/, '') + '. ' + medida(r.sap) : ''); }).join('\n');
+}
 const aPng = (cv) => new Promise((ok) => cv.toBlob(ok, 'image/png'));
 
 /* ---------- correo ---------- */
@@ -336,7 +347,8 @@ const AV = {
   },
   vCopia: async () => {
     if (!listoParaMandar()) return;
-    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': aPng(tablaImagen(DB.vados, U.sec)) })]); }
+    const bl = (t, x) => new Blob([x], { type: t });
+    try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': bl('text/html', tablaHtml(DB.vados, U.sec)), 'text/plain': bl('text/plain', tablaTexto(DB.vados, U.sec)) })]); }
     catch (e) { U.aviso = 'Este aparato no deja copiar la tabla. Usa "Guardar la tabla como foto" y métela en el correo como una foto.'; pinta(); $('main [role=alert]').scrollIntoView({ block: 'center' }); return; }
     toast('Tabla copiada. Pégala en el correo.'); abreVados(U.sec);
   },

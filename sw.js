@@ -1,5 +1,5 @@
 /* Deja la app guardada para que abra sin internet. Con internet, coge siempre la versión nueva. */
-const CAJA = 'correos-cs-3';
+const CAJA = 'correos-cs-4';
 const BASE = ['./', 'index.html', 'app.js', 'vados.js', 'plantilla-vados.xlsx', 'zip.js', 'pdf-lector.js', 'pdf-motor.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CAJA).then((c) => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('correos-cs-') && x !== CAJA).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
