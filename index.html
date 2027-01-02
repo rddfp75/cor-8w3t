@@ -16,12 +16,12 @@
 <style>
 :root{--bg:#DDE9F2;--ink:#1B2A4A;--red:#C8322B;--blue:#24509C;--soft:#3F4C68;--warn:#FFE9C7;--warnink:#5A3500}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:16px/1.4 Bitter,Georgia,serif;-webkit-text-size-adjust:100%}
 button,input,textarea,select{font:inherit;color:inherit;border-radius:0}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #F2B632;outline-offset:2px}
-#app{height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top)}
+#app{position:fixed;top:0;bottom:0;left:0;right:0;max-width:640px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top)}
 .air{height:14px;flex-shrink:0;background:repeating-linear-gradient(-45deg,var(--red) 0 16px,#fff 16px 32px,var(--blue) 32px 48px,#fff 48px 64px)}
 header{display:flex;align-items:center;gap:6px;min-height:70px;flex-shrink:0;padding:6px 18px}
 h1{margin:0;flex:1;font-size:26px;font-weight:800;line-height:1.1}
