@@ -1,7 +1,7 @@
 'use strict';
 /* Correos C.S. Aquí no hay ningún nombre ni dirección: los datos se cargan desde un archivo aparte y se guardan solo en el aparato. */
 const CLAVE = 'correos-cs';
-const VACIO = { v: 1, firma: '', sep: ',', contactos: [], correos: [], visitas: [], registro: [], pendiente: null };
+const VACIO = { v: 1, firma: '', sep: ',', contactos: [], correos: [], visitas: [], registro: [], pendiente: null, vados: null };
 let DB = leer();
 let U = { tab: 'correos', id: null, vista: 'form', d: {}, q: '', tipo: 'Todos', desde: '', hasta: '', abierto: null, aviso: '' };
 
@@ -145,6 +145,7 @@ function enviado(si) {
   if (si && p) {
     const d = new Date();
     DB.registro.unshift(Object.assign({ rid: nid(), fecha: iso(d), hora: dos(d.getHours()) + ':' + dos(d.getMinutes()), llega: '' }, p));
+    if (p.vado && DB.vados) { DB.vados.enviado[p.vado] = true; guardar(); return irV('venv'); }
     U = Object.assign(U, { tab: 'registro', id: null, tipo: 'Todos', desde: '', hasta: '', abierto: null });
   }
   guardar(); pinta();
@@ -169,6 +170,7 @@ function vInicio() {
   const ped = de('Pedidos'), rop = de('Ropa'), inc = de('Incidencias');
   let h = '';
   if (ped.length) h += '<div class="stamps">' + ped.map((c) => '<button class="stamp" data-a="abrir" data-v="' + c.id + '"><span class="c" style="background:' + esc(c.color) + ';color:' + esc(c.tinta || '#fff') + '">' + (DIB[c.dibujo] || DIB.lista) + '<b>' + esc(c.nombre) + '</b></span></button>').join('') + '</div>';
+  if (!q || q.split(/\s+/).every((w) => 'vados del mes diversey excel sap incidencias'.includes(w))) h += vvBoton();
   h += rop.map((c) => '<button class="wide" data-a="abrir" data-v="' + c.id + '">' + DIB.ropa + esc(c.nombre) + '</button>').join('');
   if (inc.length || !q) h += '<h2>Incidencias</h2><div class="chips">' + inc.map((c) => '<button class="sec' + (c.origen === 'casa' ? ' own' : '') + '" data-a="abrir" data-v="' + c.id + '">' + esc(c.nombre) + '</button>').join('') + (q ? '' : '<button class="sec new" data-a="nueva">+ Nueva sección</button>') + '</div>' + (inc.length ? '<p class="small">Azul: de casa. Blanco: subcontratas.</p>' : '');
   return h || '<p>No hay ningún correo con ese nombre.</p>';
@@ -254,6 +256,7 @@ function pinta(arriba) {
   if (U.tab === 'correos') {
     if (c) { atras = true; t = U.vista === 'editar' ? 'Editar ' + c.nombre : c.nombre; cuerpo = { form: vForm, ver: vVer, editar: vEditar }[U.vista](c); }
     else if (U.vista === 'nueva') { atras = true; t = 'Nueva sección'; cuerpo = vNueva(); }
+    else if (VV[U.vista]) { atras = true; t = VV[U.vista][0] || SECC.find((x) => x[0] === U.sec)[1]; if (U.vista !== 'vados' && !DB.vados) U.vista = 'vados'; if (U.vista === 'venv') t = mesBien(DB.vados.mes) + ' ' + DB.vados.anio; cuerpo = VV[U.vista][1](); }
     else { t = 'Mis correos'; busca = DB.correos.length ? '¿Qué tienes que mandar?' : ''; cuerpo = '<div id="lista" style="display:contents">' + vInicio() + '</div>'; }
   } else if (U.tab === 'registro') { t = 'Registro'; cuerpo = vRegistro(); }
   else if (U.tab === 'contactos') { atras = !!U.id; t = U.id ? 'Persona' : 'Contactos'; busca = U.id ? '' : 'Nombre, puesto o cómo es'; cuerpo = (U.id ? '' : '<button class="btn2" data-a="masContacto">Añadir persona</button>') + '<div id="lista" style="display:contents">' + vContactos() + '</div>'; }
@@ -275,10 +278,12 @@ function abrir(id) {
   U.id = id; U.vista = 'form'; U.d = d; U.aviso = '';
 }
 const A = {
+  ...AV,
   tab: (v) => { DB.contactos = DB.contactos.filter((c) => c.nombre.trim()); U.tab = v; U.id = null; U.vista = 'form'; U.q = ''; U.aviso = ''; pinta(true); },
   atras: () => {
     U.aviso = '';
     if (U.tab === 'contactos') { const c = contacto(U.id); if (c && !c.nombre.trim()) { DB.contactos = DB.contactos.filter((x) => x !== c); guardar(); } U.id = null; }
+    else if (VV[U.vista]) return U.vista === 'vados' ? A.tab('correos') : irV({ vrev: 'vados', venv: 'vrev', vmail: 'venv' }[U.vista]);
     else if (U.vista === 'ver') U.vista = 'form';
     else if (U.vista === 'editar') return A.listo();
     else { U.id = null; U.vista = 'form'; }

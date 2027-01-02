@@ -72,12 +72,27 @@ label.f .in{font-weight:400}
 details>summary{min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:700;text-decoration:underline;cursor:pointer;list-style:none}
 details>summary::-webkit-details-marker{display:none}
 details[open]>summary{margin-bottom:6px}
+.vado{background:#fff;border:1px solid var(--ink);border-left:10px solid;padding:12px;display:flex;flex-direction:column;gap:8px}
+.op{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.op button{min-height:48px;border:2px solid var(--ink);background:#fff;font-weight:700}
+.op .ok{background:#1E7A46;border-color:#1E7A46;color:#fff}
+.op .no{background:var(--red);border-color:var(--red);color:#fff}
+.paso{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:64px;background:#fff;border:2px solid var(--ink);padding:10px 14px;text-align:left}
+.paso>span:first-child{min-width:0;overflow-wrap:anywhere}
+.paso b{font-size:17px}
+.paso small{display:block;font-size:14px;color:var(--soft)}
+.hecho{color:#1E7A46;font-weight:800}
+.ir{color:var(--blue);font-weight:800;text-decoration:underline}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="fpdf" accept=".pdf,application/pdf" hidden>
+<input type="file" id="fxls" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<script src="zip.js"></script>
+<script src="vados.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
