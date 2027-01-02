@@ -180,6 +180,18 @@ async function rellenaExcel(v) {
   return h.zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
+/* El Excel del año va dentro de la app: empieza en blanco y se queda con los meses que se van guardando */
+async function ponExcel(v) {
+  const g = (DB.excel || {})[v.anio]; v.xls = null;
+  if (g) v.xls = { n: g.n, b: g.b };
+  else if (v.anio >= 2027) {
+    try { const x = await fetch('plantilla-vados.xlsx'); if (x.ok) v.xls = { n: 'INCIDENCIAS_INFORMES_' + v.anio + '_CS.xlsx', b: a64(await x.arrayBuffer()) }; } catch (e) { /* sin internet y sin copia: se carga a mano */ }
+  }
+  try { await miraExcel(v); } catch (e) { v.ojo = ''; }
+}
+function seQueda(v, n, b) { DB.excel = DB.excel || {}; DB.excel[v.anio] = { n, b }; }
+const sinGuardar = (v) => v.guardado ? '' : ' Ojo: este mes todavía no lo has guardado en el Excel.';
+
 /* ---------- la tabla de la sección, en imagen ---------- */
 function tablaImagen(v, sec) {
   const fs = FILAS.filter((f) => f.sec === sec), W = [290, 90, 80, 330, 190], T = W.reduce((a, b) => a + b, 0), E = 2, LN = 20, FU = 'Calibri, Carlito, Arial, sans-serif';
@@ -235,9 +247,9 @@ const paso = (a, t, s, b) => '<button class="paso" data-a="' + a + '"><span><b>'
 function vvCargar() {
   const v = DB.vados;
   if (U.leyendo) return '<div class="card"><h2>' + esc(U.leyendo) + '</h2><p>Tarda unos segundos.</p></div>';
-  let h = '<p>Carga el informe de Diversey y tu Excel del año.</p>' + paso('vPdf', 'Informe de Diversey', v ? (v.manual ? 'Rellenado a mano' : v.leidos + ' vados leídos') : 'El PDF que te mandan', v && !v.manual ? 'Cargado' : 'Elegir');
+  let h = '<p>Carga el informe de Diversey. El Excel ya lo lleva la app.</p>' + paso('vPdf', 'Informe de Diversey', v ? (v.manual ? 'Rellenado a mano' : v.leidos + ' vados leídos') : 'El PDF que te mandan', v && !v.manual ? 'Cargado' : 'Elegir');
   if (!v) return h + aviso() + '<button class="btn3" data-a="vMano">No tengo el informe o no lo lee: rellenar a mano</button>';
-  h += paso('vXls', 'Tu Excel de ' + v.anio, v.xls ? v.xls.n : 'El archivo .xlsx', v.xls ? 'Cargado' : 'Elegir');
+  h += paso('vXls', 'Tu Excel de ' + v.anio, v.xls ? 'Ya está puesto. Tócalo solo si lo has cambiado en el ordenador.' : 'De ese año no tengo Excel. Elige el tuyo.', v.xls ? 'Cargado' : 'Elegir');
   h += '<div class="row"><label class="f">Mes<select class="in" data-vm="mes"><option value="">Elige</option>' + MESES.map((m) => '<option value="' + m + '"' + (m === v.mes ? ' selected' : '') + '>' + mesBien(m) + '</option>').join('') + '</select></label><label class="f">Año<input class="in" inputmode="numeric" data-vm="anio" value="' + v.anio + '"></label></div>';
   if (v.ojo) h += '<p class="warn" style="white-space:pre-line">' + esc(v.ojo) + '</p>';
   if (v.nuevos.length) h += '<div class="warn"><b>El informe trae vados que no conozco. No van al Excel ni a los correos:</b>' + v.nuevos.map((x) => '<div style="margin-top:6px">' + esc(x.titulo || 'Sin nombre') + ' ' + esc(x.cod) + '. ' + esc(x.obs) + '</div>').join('') + '</div>';
@@ -303,14 +315,14 @@ const AV = {
   vados: () => { U.d = {}; irV('vados'); }, vrev: () => irV('vrev'), venv: () => irV('venv'),
   vmail: (s) => { U.sec = s; U.d = {}; irV('vmail'); },
   vPdf: () => { $('#fpdf').value = ''; $('#fpdf').click(); }, vXls: () => { $('#fxls').value = ''; $('#fxls').click(); },
-  vMano: () => { const d = new Date(); DB.vados = mesNuevo({ mes: MESES[d.getMonth()], anio: d.getFullYear() }); guardar(); U.aviso = ''; pinta(true); },
-  vBorra: () => { if (confirm('¿Borrar lo apuntado de ' + mesBien(DB.vados.mes) + ' en la app? El Excel que hayas guardado y el registro de correos no se tocan.')) { DB.vados = null; guardar(); U.aviso = ''; pinta(true); } },
-  vEst: (x) => { const p = x.split(' '), v = DB.vados, r = v.r[p[0]]; r.est = r.est === p[1] ? '' : p[1]; if (!r.est && r.visto && !FUERA.includes(p[0])) r.rev = true; v.enviado[FILAS.find((f) => f.id === p[0]).sec] = false; guardar(); pinta(); },
+  vMano: async () => { const d = new Date(), v = mesNuevo({ mes: MESES[d.getMonth()], anio: d.getFullYear() }); await ponExcel(v); DB.vados = v; guardar(); U.aviso = ''; pinta(true); },
+  vBorra: () => { if (confirm('¿Borrar lo apuntado de ' + mesBien(DB.vados.mes) + ' en la app? El Excel que hayas guardado y el registro de correos no se tocan.' + sinGuardar(DB.vados))) { DB.vados = null; guardar(); U.aviso = ''; pinta(true); } },
+  vEst: (x) => { const p = x.split(' '), v = DB.vados, r = v.r[p[0]]; r.est = r.est === p[1] ? '' : p[1]; if (!r.est && r.visto && !FUERA.includes(p[0])) r.rev = true; v.enviado[FILAS.find((f) => f.id === p[0]).sec] = false; v.guardado = false; guardar(); pinta(); },
   vResto: () => { quedan(DB.vados).forEach((f) => { DB.vados.r[f.id].est = 'OK'; }); guardar(); pinta(); },
   vGuarda: async () => {
     const v = DB.vados, q = quedan(v).length;
     if (q && !confirm('Faltan ' + q + ' vados por revisar. Se quedan como estén en el Excel. ¿Guardarlo así?')) return;
-    try { await bajar(v.xls.n, await rellenaExcel(v)); } catch (e) { U.aviso = e.message === 'hoja' ? 'El Excel no tiene la pestaña ' + v.mes + '.' : 'No he podido rellenar ese Excel.'; pinta(); }
+    try { const x = await rellenaExcel(v); seQueda(v, v.xls.n, a64(await x.arrayBuffer())); v.guardado = true; guardar(); await bajar(v.xls.n, x); } catch (e) { U.aviso = e.message === 'hoja' ? 'El Excel no tiene la pestaña ' + v.mes + '.' : 'No he podido rellenar ese Excel.'; pinta(); }
   },
   vPara: (i) => { const c = secAsegura(U.sec); alterna(c.para, i); c.cc = c.cc.filter((x) => !c.para.includes(x)); guardar(); pinta(); },
   vCc: (i) => { const c = secAsegura(U.sec); alterna(c.cc, i); c.para = c.para.filter((x) => !c.cc.includes(x)); guardar(); pinta(); },
@@ -331,9 +343,9 @@ const AV = {
   vFoto: async () => bajar('vados-' + U.sec + '-' + DB.vados.mes.toLowerCase() + '-' + DB.vados.anio + '.png', await aPng(tablaImagen(DB.vados, U.sec))),
   vAbre: () => { if (listoParaMandar()) abreVados(U.sec); }
 };
-async function miraExcel() {
+async function miraExcel(v) {
   /* avisa de lo que no cuadra entre el Excel y el mes */
-  const v = DB.vados; if (!v) return; v.ojo = '';
+  v.ojo = '';
   if (!v.xls || !v.mes) return;
   const h = await abreHoja(de64(v.xls.b), v.mes), a = [], y = (v.xls.n.match(/20\d\d/) || [])[0];
   if (y && +y !== +v.anio) a.push('Ojo: el informe es de ' + v.anio + ' y este Excel parece de ' + y + '.');
@@ -347,29 +359,29 @@ async function miraExcel() {
 }
 async function cargaPdf(f) {
   if (!f) return;
-  if (DB.vados && !confirm('Se borra lo apuntado de ' + (mesBien(DB.vados.mes) || 'este mes') + ' en la app y se empieza con este informe. ¿Seguir?')) return;
+  if (DB.vados && !confirm('Se borra lo apuntado de ' + (mesBien(DB.vados.mes) || 'este mes') + ' en la app y se empieza con este informe. ¿Seguir?' + sinGuardar(DB.vados))) return;
   U.leyendo = 'Leyendo el informe…'; U.aviso = ''; pinta(true); await espera(30);
   try {
     const i = await leerInforme(await f.arrayBuffer()), v = mesNuevo(i);
     if (v.leidos - v.nuevos.length < 1) U.aviso = 'No encuentro los vados en ese archivo. ¿Es el informe de Diversey? Si lo es, rellénalo a mano.';
-    else { DB.vados = v; guardar(); if (!v.mes) U.aviso = 'No he visto de qué mes es. Elígelo.'; }
+    else { await ponExcel(v); DB.vados = v; guardar(); if (!v.mes) U.aviso = 'No he visto de qué mes es. Elígelo.'; }
   } catch (e) { U.aviso = 'No he podido leer ese archivo. Tiene que ser el PDF del informe.'; }
   U.leyendo = ''; pinta(true);
 }
 async function cargaXls(f) {
   if (!f || !DB.vados) return;
   U.aviso = '';
-  try { const b = await f.arrayBuffer(); await abreHoja(new Uint8Array(b), 'ENERO'); DB.vados.xls = { n: f.name, b: a64(b) }; await miraExcel(); guardar(); }
-  catch (e) { DB.vados.xls = null; U.aviso = 'No he podido abrir ese archivo. Tiene que ser el Excel (.xlsx).'; }
+  try { const b = await f.arrayBuffer(); await abreHoja(new Uint8Array(b), 'ENERO'); DB.vados.xls = { n: f.name, b: a64(b) }; await miraExcel(DB.vados); seQueda(DB.vados, f.name, DB.vados.xls.b); guardar(); }
+  catch (e) { U.aviso = 'No he podido abrir ese archivo. Tiene que ser el Excel (.xlsx).'; }
   pinta();
 }
 document.addEventListener('input', (e) => {
   const s = e.target.dataset, v = DB.vados; if (!v) return;
-  if (s.vd) { v.r[s.vd][s.k] = e.target.value; v.enviado[FILAS.find((f) => f.id === s.vd).sec] = false; guardar(); }
+  if (s.vd) { v.r[s.vd][s.k] = e.target.value; v.enviado[FILAS.find((f) => f.id === s.vd).sec] = false; v.guardado = false; guardar(); }
 });
 document.addEventListener('change', async (e) => {
   const t = e.target, s = t.dataset;
   if (t.id === 'fpdf') return cargaPdf(t.files[0]);
   if (t.id === 'fxls') return cargaXls(t.files[0]);
-  if (s.vm && DB.vados) { DB.vados[s.vm] = s.vm === 'anio' ? +cifras(t.value) || anio() : t.value; U.aviso = ''; try { await miraExcel(); } catch (x) { /* se avisa al guardar */ } guardar(); pinta(); }
+  if (s.vm && DB.vados) { DB.vados[s.vm] = s.vm === 'anio' ? +cifras(t.value) || anio() : t.value; U.aviso = ''; /* se parte del último Excel guardado, para no perder otros meses */ DB.vados.guardado = false; DB.vados.enviado = {}; await ponExcel(DB.vados); guardar(); pinta(); }
 });

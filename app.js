@@ -1,7 +1,7 @@
 'use strict';
 /* Correos C.S. Aquí no hay ningún nombre ni dirección: los datos se cargan desde un archivo aparte y se guardan solo en el aparato. */
 const CLAVE = 'correos-cs';
-const VACIO = { v: 1, firma: '', sep: ',', contactos: [], correos: [], visitas: [], registro: [], pendiente: null, vados: null };
+const VACIO = { v: 1, firma: '', sep: ',', contactos: [], correos: [], visitas: [], registro: [], pendiente: null, vados: null, excel: {} };
 let DB = leer();
 let U = { tab: 'correos', id: null, vista: 'form', d: {}, q: '', tipo: 'Todos', desde: '', hasta: '', abierto: null, aviso: '' };
 
