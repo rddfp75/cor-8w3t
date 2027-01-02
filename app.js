@@ -1,7 +1,7 @@
 'use strict';
 /* Correos C.S. Aquí no hay ningún nombre ni dirección: los datos se cargan desde un archivo aparte y se guardan solo en el aparato. */
 const CLAVE = 'correos-cs';
-const VACIO = { v: 1, firma: '', sep: ',', contactos: [], correos: [], visitas: [], registro: [], pendiente: null, vados: null, excel: {} };
+const VACIO = { v: 1, firma: '', sep: ',', contactos: [], correos: [], visitas: [], registro: [], pendiente: null, vados: null, excel: {}, inf: null };
 let DB = leer();
 let U = { tab: 'correos', id: null, vista: 'form', d: {}, q: '', tipo: 'Todos', desde: '', hasta: '', abierto: null, aviso: '' };
 
@@ -144,7 +144,9 @@ function enviado(si) {
   const p = DB.pendiente; DB.pendiente = null;
   if (si && p) {
     const d = new Date();
-    DB.registro.unshift(Object.assign({ rid: nid(), fecha: iso(d), hora: dos(d.getHours()) + ':' + dos(d.getMinutes()), llega: '' }, p));
+    DB.registro.unshift(Object.assign({ rid: nid(), fecha: iso(d), hora: dos(d.getHours()) + ':' + dos(d.getMinutes()), llega: '', pc: false }, p));
+    if (p.lav) return lavEnviado(p.lav);
+    if (p.inf) return reclamado(p.inf);
     if (p.vado && DB.vados) { DB.vados.enviado[p.vado] = true; guardar(); return irV('venv'); }
     U = Object.assign(U, { tab: 'registro', id: null, tipo: 'Todos', desde: '', hasta: '', abierto: null });
   }
@@ -170,7 +172,9 @@ function vInicio() {
   const ped = de('Pedidos'), rop = de('Ropa'), inc = de('Incidencias');
   let h = '';
   if (ped.length) h += '<div class="stamps">' + ped.map((c) => '<button class="stamp" data-a="abrir" data-v="' + c.id + '"><span class="c" style="background:' + esc(c.color) + ';color:' + esc(c.tinta || '#fff') + '">' + (DIB[c.dibujo] || DIB.lista) + '<b>' + esc(c.nombre) + '</b></span></button>').join('') + '</div>';
+  if (!q) h = ivBoton() + pcBoton() + h;
   if (!q || q.split(/\s+/).every((w) => 'vados del mes diversey excel sap incidencias'.includes(w))) h += vvBoton();
+  if (!q || q.split(/\s+/).every((w) => 'informes del mes diversey organigrama satelites lavadora reclamar'.includes(w))) h += ivEntrada();
   h += rop.map((c) => '<button class="wide" data-a="abrir" data-v="' + c.id + '">' + DIB.ropa + esc(c.nombre) + '</button>').join('');
   if (inc.length || !q) h += '<h2>Incidencias</h2><div class="chips">' + inc.map((c) => '<button class="sec' + (c.origen === 'casa' ? ' own' : '') + '" data-a="abrir" data-v="' + c.id + '">' + esc(c.nombre) + '</button>').join('') + (q ? '' : '<button class="sec new" data-a="nueva">+ Nueva sección</button>') + '</div>' + (inc.length ? '<p class="small">Azul: de casa. Blanco: subcontratas.</p>' : '');
   return h || '<p>No hay ningún correo con ese nombre.</p>';
@@ -224,11 +228,12 @@ function filtrados() {
 }
 function vRegistro() {
   const l = filtrados();
-  return '<div class="chips">' + ['Todos', 'Pedidos', 'Ropa', 'Incidencias'].map((t) => chip('tipo', t, t, U.tipo === t)).join('') + '</div><div class="row">' +
+  return '<div class="chips">' + ['Todos', 'Pedidos', 'Ropa', 'Incidencias', 'Informes'].map((t) => chip('tipo', t, t, U.tipo === t)).join('') + '</div><div class="row">' +
     '<label class="f">Desde<input class="in" type="date" data-r="desde" value="' + U.desde + '"></label><label class="f">Hasta<input class="in" type="date" data-r="hasta" value="' + U.hasta + '"></label></div>' +
     (l.length ? '<button class="btn2" data-a="pdf">Sacar informe en PDF (' + l.length + ')</button>' : '<p>No hay ningún correo apuntado' + (DB.registro.length ? ' con ese filtro' : ' todavía') + '.</p>') +
     l.map((r) => '<div class="card" style="border-top:6px solid ' + esc(r.color) + '"><div class="row"><b style="font-size:18px">' + esc(r.nombre) + '</b><span class="small" style="text-align:right">' + fes(r.fecha) + ' ' + r.hora + '</span></div><div style="white-space:pre-line">' + esc(r.que) + '</div>' +
       (r.espera ? '<label class="f ' + (r.llega ? '' : 'warn') + '">' + (r.llega ? 'Llega el' : 'Pendiente de fecha. ¿Cuándo llega?') + '<input class="in" type="date" data-llega="' + r.rid + '" value="' + r.llega + '"></label>' : '') +
+      ('pc' in r ? '<div class="chips">' + chip(r.pc ? 'pcNo' : 'pcSi', r.rid, r.pc ? 'Guardado en el ordenador' : 'Sin guardar en el ordenador', r.pc) + '</div>' : '') +
       '<button class="btn3" data-a="verReg" data-v="' + r.rid + '">' + (U.abierto === r.rid ? 'Cerrar' : 'Ver el correo') + '</button>' +
       (U.abierto === r.rid ? '<div><b>Para:</b> ' + esc(r.para.join(', ')) + '</div><div><b>CC:</b> ' + (esc(r.cc.join(', ')) || 'nadie') + '</div><div><b>Asunto:</b> ' + esc(r.asunto) + '</div><div class="mail">' + esc(r.texto) + '</div><button class="btn3 del" data-a="borraReg" data-v="' + r.rid + '">Borrar del registro</button>' : '') + '</div>').join('');
 }
@@ -256,6 +261,7 @@ function pinta(arriba) {
   if (U.tab === 'correos') {
     if (c) { atras = true; t = U.vista === 'editar' ? 'Editar ' + c.nombre : c.nombre; cuerpo = { form: vForm, ver: vVer, editar: vEditar }[U.vista](c); }
     else if (U.vista === 'nueva') { atras = true; t = 'Nueva sección'; cuerpo = vNueva(); }
+    else if (IV[U.vista]) { atras = true; t = tituloI(); cuerpo = IV[U.vista][1](); }
     else if (VV[U.vista]) { atras = true; t = VV[U.vista][0] || SECC.find((x) => x[0] === U.sec)[1]; if (U.vista !== 'vados' && !DB.vados) U.vista = 'vados'; if (U.vista === 'venv') t = mesBien(DB.vados.mes) + ' ' + DB.vados.anio; cuerpo = VV[U.vista][1](); }
     else { t = 'Mis correos'; busca = DB.correos.length ? '¿Qué tienes que mandar?' : ''; cuerpo = '<div id="lista" style="display:contents">' + vInicio() + '</div>'; }
   } else if (U.tab === 'registro') { t = 'Registro'; cuerpo = vRegistro(); }
@@ -279,10 +285,12 @@ function abrir(id) {
 }
 const A = {
   ...AV,
+  ...AI,
   tab: (v) => { DB.contactos = DB.contactos.filter((c) => c.nombre.trim()); U.tab = v; U.id = null; U.vista = 'form'; U.q = ''; U.aviso = ''; pinta(true); },
   atras: () => {
     U.aviso = '';
     if (U.tab === 'contactos') { const c = contacto(U.id); if (c && !c.nombre.trim()) { DB.contactos = DB.contactos.filter((x) => x !== c); guardar(); } U.id = null; }
+    else if (IV[U.vista]) return U.vista === 'inf' || U.vista === 'pc' ? A.tab('correos') : U.vista === 'ilmail' ? irV('ilav') : AI.inf();
     else if (VV[U.vista]) return U.vista === 'vados' ? A.tab('correos') : irV({ vrev: 'vados', venv: 'vrev', vmail: 'venv' }[U.vista]);
     else if (U.vista === 'ver') U.vista = 'form';
     else if (U.vista === 'editar') return A.listo();
@@ -340,6 +348,7 @@ const A = {
     if (!confirm('¿Borrar a ' + (c.nombre || 'esta persona') + '? Se quita también de todos los correos.')) return;
     DB.contactos = DB.contactos.filter((x) => x !== c);
     DB.correos.forEach((x) => { x.para = x.para.filter((i) => i !== c.id); x.cc = x.cc.filter((i) => i !== c.id); });
+    Object.values(inf().rec).forEach((x) => { x.para = x.para.filter((i) => i !== c.id); x.cc = x.cc.filter((i) => i !== c.id); });
     guardar(); U.id = null; pinta(true);
   },
   sep: (v) => { DB.sep = v; guardar(); pinta(); },
@@ -377,6 +386,11 @@ $('#file').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
   let n;
   try { n = JSON.parse(await f.text()); } catch (x) { return toast('Ese archivo no vale.'); }
+  if (n && n.solo === 'anadir' && Array.isArray(n.contactos)) {
+    if (!DB.correos.length) return toast('Carga antes tus datos.');
+    if (!confirm('Se añade la gente del archivo y se pone quién va en: ' + Object.keys(n.secciones || {}).join(', ') + '. Lo demás no se toca. ¿Seguir?')) return;
+    anade(n); if (guardar()) { A.tab('correos'); toast('Gente añadida.'); } return;
+  }
   if (!n || !Array.isArray(n.correos) || !Array.isArray(n.contactos)) return toast('Ese archivo no es de esta app.');
   if (DB.correos.length && !confirm('Se va a cambiar todo lo que hay ahora en este aparato por lo del archivo, también el registro. ¿Seguir?')) return;
   DB = Object.assign({}, VACIO, n);

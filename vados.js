@@ -235,10 +235,11 @@ function tablaTexto(v, sec) {
 const aPng = (cv) => new Promise((ok) => cv.toBlob(ok, 'image/png'));
 
 /* ---------- correo ---------- */
-const secCorreo = (s) => { const n = plano(SECC.find((x) => x[0] === s)[1]); return DB.correos.find((c) => c.tipo === 'Incidencias' && plano(c.nombre) === n); };
+/* Japón lo arregla Matadero: va en correo aparte, a la gente de Matadero mientras no se le ponga otra */
+const secCorreo = (s) => { const n = plano(SECC.find((x) => x[0] === s)[1]); return DB.correos.find((c) => c.tipo === 'Incidencias' && plano(c.nombre) === n) || (s === 'japon' ? secCorreo('matadero') : undefined); };
 function correoVados(s) {
   const v = DB.vados, c = secCorreo(s) || { para: [], cc: [] };
-  return { para: c.para, cc: c.cc || [], asunto: 'Incidencias vados sanitarios ' + v.mes.toLowerCase() + ' ' + v.anio, texto: saludo() + '\n\nOs comunico incidencias en vados sanitarios, detectadas por Diversey, correspondientes a la revisión del mes de ' + v.mes.toLowerCase() + '.\n\n\n\nUn saludo.\n' + DB.firma };
+  return { para: c.para, cc: c.cc || [], asunto: 'Incidencias vados sanitarios ' + SECC.find((x) => x[0] === s)[1] + ' ' + v.mes.toLowerCase() + ' ' + v.anio, texto: saludo() + '\n\nOs comunico incidencias en vados sanitarios, detectadas por Diversey, correspondientes a la revisión del mes de ' + v.mes.toLowerCase() + '.\n\n\n\nUn saludo.\n' + DB.firma };
 }
 function abreVados(s) {
   const v = DB.vados, o = correoVados(s), n = SECC.find((x) => x[0] === s)[1];
@@ -318,8 +319,8 @@ function listoParaMandar() {
   return !i.length || confirm('Falta la incidencia o el SAP en: ' + i.map((f) => f.n).join(', ') + '. ¿Mandarlo así?');
 }
 function secAsegura(s) {
-  let c = secCorreo(s);
-  if (!c) { c = { id: nid(), tipo: 'Incidencias', nombre: SECC.find((x) => x[0] === s)[1], origen: 'casa', para: [], cc: [], claves: '' }; DB.correos.push(c); }
+  let c = secCorreo(s); const otra = s === 'japon' && c && plano(c.nombre) !== 'japon' ? c : null;
+  if (!c || otra) { c = { id: nid(), tipo: 'Incidencias', nombre: SECC.find((x) => x[0] === s)[1], origen: 'casa', para: otra ? otra.para.slice() : [], cc: otra ? (otra.cc || []).slice() : [], claves: '' }; DB.correos.push(c); }
   c.cc = c.cc || []; return c;
 }
 const AV = {
@@ -376,7 +377,7 @@ async function cargaPdf(f) {
   try {
     const i = await leerInforme(await f.arrayBuffer()), v = mesNuevo(i);
     if (v.leidos - v.nuevos.length < 1) U.aviso = 'No encuentro los vados en ese archivo. ¿Es el informe de Diversey? Si lo es, rellénalo a mano.';
-    else { await ponExcel(v); DB.vados = v; guardar(); if (!v.mes) U.aviso = 'No he visto de qué mes es. Elígelo.'; }
+    else { await ponExcel(v); DB.vados = v; guardar(); await archivaVados(f); if (!v.mes) U.aviso = 'No he visto de qué mes es. Elígelo.'; }
   } catch (e) { U.aviso = 'No he podido leer ese archivo. Tiene que ser el PDF del informe.'; }
   U.leyendo = ''; pinta(true);
 }

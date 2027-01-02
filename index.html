@@ -83,6 +83,18 @@ details[open]>summary{margin-bottom:6px}
 .paso small{display:block;font-size:14px;color:var(--soft)}
 .hecho{color:#1E7A46;font-weight:800}
 .ir{color:var(--blue);font-weight:800;text-decoration:underline}
+.alerta{display:block;width:100%;background:var(--red);color:#fff;padding:12px 14px;text-align:left;border:0}
+.ambar{background:#FFC83D;color:#1B2A4A}
+.alerta b{display:block;font-size:18px}
+.alerta span{font-size:14px}
+.meses{display:flex;justify-content:space-between;align-items:center;font-size:19px}
+.meses button{width:48px;height:48px;font-size:28px;background:none;border:0;color:var(--ink)}
+.linf{background:#fff;border:2px solid var(--ink)}
+.linf button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 12px;background:none;border:0;border-bottom:1px solid #C9D6E2;text-align:left}
+.linf button:last-child{border-bottom:0}
+.linf small{display:block;color:var(--soft);font-size:14px}
+.e{font-weight:800;font-size:15px}
+.si{color:#1E7A46}.no{color:#B3261E}.fs{color:#7A5200}
 </style>
 </head>
 <body>
@@ -91,8 +103,11 @@ details[open]>summary{margin-bottom:6px}
 <input type="file" id="file" accept=".json,application/json" hidden>
 <input type="file" id="fpdf" accept=".pdf,application/pdf" hidden>
 <input type="file" id="fxls" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<input type="file" id="finf" accept=".pdf,application/pdf" multiple hidden>
+<input type="file" id="forg" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <script src="zip.js"></script>
 <script src="vados.js"></script>
+<script src="informes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
