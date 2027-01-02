@@ -475,5 +475,6 @@ function anade(n) {
   });
   const ids = (l) => (l || []).map((t) => id[t]).filter(Boolean);
   Object.keys(n.secciones || {}).forEach((s) => { let c = DB.correos.find((x) => x.tipo === 'Incidencias' && plano(x.nombre) === plano(s)); if (!c) { c = { id: nid(), tipo: 'Incidencias', nombre: s, origen: 'casa', para: [], cc: [], claves: '' }; DB.correos.push(c); } if (c) { c.para = ids(n.secciones[s].para); c.cc = ids(n.secciones[s].cc); } });
+  (n.pedidos || []).forEach((p) => { if (DB.correos.some((x) => x.tipo === 'Pedidos' && plano(x.nombre) === plano(p.nombre))) return; DB.correos.push(Object.assign({}, p, { id: nid(), tipo: 'Pedidos', para: ids(p.para), cc: ids(p.cc) })); });
   Object.keys(n.reclamar || {}).forEach((p) => { inf().rec[p] = { para: ids(n.reclamar[p].para), cc: ids(n.reclamar[p].cc), sal: n.reclamar[p].saludar || null }; });
 }

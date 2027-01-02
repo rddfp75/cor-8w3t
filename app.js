@@ -388,8 +388,8 @@ $('#file').addEventListener('change', async (e) => {
   try { n = JSON.parse(await f.text()); } catch (x) { return toast('Ese archivo no vale.'); }
   if (n && n.solo === 'anadir' && Array.isArray(n.contactos)) {
     if (!DB.correos.length) return toast('Carga antes tus datos.');
-    if (!confirm('Se añade la gente del archivo y se pone quién va en: ' + Object.keys(n.secciones || {}).join(', ') + '. Lo demás no se toca. ¿Seguir?')) return;
-    anade(n); if (guardar()) { A.tab('correos'); toast('Gente añadida.'); } return;
+    if (!confirm('Se añade la gente del archivo' + (n.secciones ? ', se pone quién va en: ' + Object.keys(n.secciones).join(', ') : '') + (n.pedidos ? ' y el pedido de ' + n.pedidos.map((p) => p.nombre).join(', ') : '') + '. Lo demás no se toca. ¿Seguir?')) return;
+    anade(n); if (guardar()) { A.tab('correos'); toast(n.pedidos ? 'Pedido añadido.' : 'Gente añadida.'); } return;
   }
   if (!n || !Array.isArray(n.correos) || !Array.isArray(n.contactos)) return toast('Ese archivo no es de esta app.');
   if (DB.correos.length && !confirm('Se va a cambiar todo lo que hay ahora en este aparato por lo del archivo, también el registro. ¿Seguir?')) return;
