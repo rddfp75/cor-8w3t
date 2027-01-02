@@ -10,7 +10,7 @@ const INF0 = [
 ];
 const SERV = [['prev', 'Preventivo de satélites', /preventivo/, 2, 'Cada 2 meses'], ['aud', 'Auditorías L&D', /auditorias/, 3, 'Cada trimestre'], ['form', 'Formación', /formacion/, 12, 'Una vez al año']];
 const CADA = [[1, 'Cada mes'], [2, 'Cada 2 meses'], [3, 'Cada 3 meses'], [6, 'Cada 6 meses'], [12, 'Una vez al año']];
-const PROV = { div: 'Diversey', otro: 'Otro proveedor' };
+const PROV = { div: 'Diversey', otro: 'Christeyns' };
 function inf() {
   const d = DB.inf = DB.inf || {};
   d.m = d.m || {}; d.recl = d.recl || {}; d.org = d.org || {}; d.serv = d.serv || {}; d.rec = d.rec || {};
@@ -58,11 +58,11 @@ const quitaPdf = (k, id) => caja('readwrite', (s) => s.delete(k + '|' + id));
 const nombrePdf = (k, id) => k.slice(5) + '. ' + MESES[+k.slice(5) - 1] + ' ' + k.slice(0, 4) + ' ' + infDe(id).n.replace(/[\\/:*?"<>|]/g, ' ') + (apunte(k, id).e === 'FS' ? ' FUERA DE SERVICIO' : '') + '.pdf';
 
 /* ---------- reconocer de qué es cada PDF ---------- */
-async function textoPdf(buf) {
+async function textoPdf(buf, hojas) {
   const P = await import('./pdf-lector.js');
   P.GlobalWorkerOptions.workerSrc = new URL('pdf-motor.js', location.href).href;
   const doc = await P.getDocument({ data: new Uint8Array(buf.slice(0)), verbosity: 0 }).promise, L = [];
-  for (let n = 1; n <= Math.min(doc.numPages, 3); n++) {
+  for (let n = 1; n <= Math.min(doc.numPages, hojas || 3); n++) {
     const pg = await doc.getPage(n), H = pg.view[3], F = [];
     (await pg.getTextContent()).items.filter((i) => i.str.trim()).forEach((i) => { const y = H - i.transform[5], f = F.find((k) => Math.abs(k.y - y) < 3); if (f) f.i.push(i); else F.push({ y, i: [i] }); });
     F.sort((a, b) => a.y - b.y).forEach((f) => { let t = '', fin = null; f.i.sort((a, b) => a.transform[4] - b.transform[4]).forEach((i) => { const x = i.transform[4]; if (fin !== null && x - fin > 1.5) t += ' '; t += i.str; fin = x + i.width; }); L.push(t.replace(/\s+/g, ' ').trim()); });
@@ -82,6 +82,7 @@ function reconoce(L, nombre) {
   const o = { id: '', fecha: '', maq: [] };
   const lav = (s, cs) => /camales/.test(s) ? 'cam' : /jumbos?\b/.test(s) ? (/china/.test(cs) ? 'jumc' : /cs3/.test(cs) ? 'jum3' : /cs1/.test(cs) ? 'jum1' : '') : /pal[e]ts?\b/.test(s) ? 'pal' : /cuchill|guante/.test(s) ? 'cuch' : /baldes|cajas/.test(s) ? (/cs2/.test(cs) ? 'cs2' : /cs1/.test(cs) ? 'bal1' : '') : '';
   if (/fecha de estudio/.test(t) && /vado/.test(t)) { o.id = 'vados'; o.fecha = fechaDe(j.slice(j.indexOf('fecha de estudio'))); }
+  else if (/christeyns/.test(t) && /lavadora/.test(t) && /cuchillo|guante/.test(t)) o.id = 'cuch';
   else if (/equipos de opc/.test(t)) o.id = 'sat';
   else if (/\bcip\b/.test(t) && /sangre/.test(t)) o.id = 'cip';
   else if (/fuera de servicio/.test(j) && !/lavado automatico/.test(t)) {
@@ -182,10 +183,10 @@ const ETQ = { OK: ['Archivado', 'si'], FS: ['Fuera de servicio', 'fs'], NH: ['No
 function ivMes() {
   const k = U.mes, l = lista().map((x) => ({ x, s: situacion(k, x), a: apunte(k, x.id) })), ord = ['FALTA', 'PEND', 'FS', 'NH', 'NT', 'SC', 'OK'], y = k.slice(0, 4);
   l.sort((a, b) => ord.indexOf(a.s) - ord.indexOf(b.s));
-  const sub = (o) => o.s === 'OK' ? (o.a.f.length === 7 ? 'Revisión de ' : 'Revisión del ') + largo(o.a.f) + (o.a.pdf ? '' : ', sin PDF') : o.s === 'FS' ? 'Aviso del ' + largo(o.a.f) : o.s === 'FALTA' || o.s === 'PEND' ? ((r) => r ? 'Reclamado el ' + largo(r) : o.x.prov === 'otro' ? 'Otro proveedor' : 'No ha llegado')((inf().recl[k + '|' + o.x.id] || []).slice(-1)[0]) : o.s === 'NT' ? (CADA.find((c) => c[0] === +o.x.cada) || ['', ''])[1] : o.s === 'SC' ? 'De este mes no se avisa' : 'Marcado por ti';
+  const sub = (o) => o.s === 'OK' ? (o.a.f.length === 7 ? 'Revisión de ' : 'Revisión del ') + largo(o.a.f) + (o.a.pdf ? '' : ', sin PDF') : o.s === 'FS' ? 'Aviso del ' + largo(o.a.f) : o.s === 'FALTA' || o.s === 'PEND' ? ((r) => r ? 'Reclamado el ' + largo(r) : 'No ha llegado')((inf().recl[k + '|' + o.x.id] || []).slice(-1)[0]) : o.s === 'NT' ? (CADA.find((c) => c[0] === +o.x.cada) || ['', ''])[1] : o.s === 'SC' ? 'De este mes no se avisa' : 'Marcado por ti';
   let h = '<div class="meses"><button data-a="iPaso" data-v="-1" aria-label="Mes anterior">‹</button><b>' + nMes(k) + ' ' + y + '</b><button data-a="iPaso" data-v="1" aria-label="Mes siguiente">›</button></div><button class="btn" data-a="iMete">Añadir informes</button>' + aviso();
   h += '<div class="linf">' + l.map((o) => '<button data-a="iDet" data-v="' + o.x.id + '"><span><b>' + esc(o.x.n) + '</b><small>' + esc(sub(o)) + '</small></span><span class="e ' + ETQ[o.s][1] + '">' + ETQ[o.s][0] + '</span></button>').join('') + '</div>';
-  Object.keys(PROV).forEach((p) => { if (k <= hoyMes() && l.some((o) => o.x.prov === p && (o.s === 'FALTA' || o.s === 'PEND'))) h += '<button class="' + (p === 'div' ? 'btn' : 'btn2') + '" data-a="iRec" data-v="' + p + '">Reclamar a ' + (p === 'div' ? 'Diversey' : 'otro proveedor') + '</button>'; });
+  Object.keys(PROV).forEach((p) => { if (k <= hoyMes() && l.some((o) => o.x.prov === p && (o.s === 'FALTA' || o.s === 'PEND'))) h += '<button class="' + (p === 'div' ? 'btn' : 'btn2') + '" data-a="iRec" data-v="' + p + '">Reclamar a ' + PROV[p] + '</button>'; });
   if (l.some((o) => o.a && o.a.pdf)) h += '<button class="btn2" data-a="iZip">Bajar los informes del mes</button>';
   h += lavEntrada(k);
   h += '<h2>Organigrama de ' + y + '</h2>' + (baseOrg(y) ? '<button class="btn2" data-a="iOrg">Guardar el organigrama relleno</button><button class="btn3" data-a="iPonOrg">Lo he cambiado en el ordenador: cargarlo</button>' : paso('iPonOrg', 'Organigrama de ' + y, 'Elige el Excel. Solo se hace una vez.', 'Elegir'));
@@ -343,6 +344,32 @@ async function miraLavadora(buf) {
   if (!isNaN(t)) dat.push(['Temperatura', pon(T, '°C'), pon(t, '°C'), pon(num(en(me, 380, 420)), '°C'), l.some((q) => /^Temperatura/.test(q))]);
   return { obs, l, dat };
 }
+/* El de cuchillos y guantes viene redactado: se buscan las frases que dicen que algo va mal y los datos de las muestras */
+function miraCuchillos(L) {
+  const t = L.filter((x) => !/^(christeyns espa|t \+34|certificado|feel our)/i.test(x)).join(' ').replace(/\s+/g, ' '), i = t.search(/1\.\s*Observaciones/i); if (i < 0) return null;
+  const j = t.search(/2\.\s*Recomendaciones/i), ob = t.slice(i, j < 0 ? undefined : j), l = [], dat = [];
+  const todos = (re, x) => { const o = []; let m; while ((m = re.exec(x))) o.push(m); return o; }, rango = (a) => { const mn = Math.min(...a), mx = Math.max(...a); return coma(mn) + (mx > mn ? ' - ' + coma(mx) : ''); };
+  /* filas de las tablas: pantalla, portátil, consigna, real, temperatura que debe y que marca */
+  const f = todos(/([\d.,]+)\s*[µμ]S\s+([\d.,]+)\s*mS\s+([\d.,]+)\s*-\s*([\d.,]+)\s+([\d.,]+)\s+(\d+)\s*±\s*(\d+)\s+(\d+)/g, ob).map((m) => ({ d: num(m[1].replace('.', '').replace(',', '.')) / 1000, p: num(m[2]), a: num(m[3]), b: num(m[4]), r: num(m[5]), T: +m[6], e: +m[7], t: +m[8] }));
+  if (f.length) {
+    const c = f.filter((x) => x.r < x.a || x.r > x.b), q = f.filter((x) => Math.abs(x.t - x.T) > x.e);
+    if (c.length) l.push('Concentración de producto al ' + rango(c.map((x) => x.r)) + ' %, cuando debería estar entre el ' + coma(f[0].a) + ' % y el ' + coma(f[0].b) + ' %.');
+    if (q.length) l.push('Temperatura de lavado a ' + rango(q.map((x) => x.t)) + ' °C, cuando debería estar a ' + f[0].T + ' ±' + f[0].e + ' °C.');
+    dat.push(['Concentración', coma(f[0].a) + ' - ' + coma(f[0].b) + ' %', rango(f.map((x) => x.r)) + ' %', '', c.length > 0], ['Conductividad', '', rango(f.map((x) => x.p)) + ' mS', rango(f.map((x) => Math.round(x.d * 100) / 100)) + ' mS', false], ['Temperatura', f[0].T + ' ±' + f[0].e + ' °C', '', rango(f.map((x) => x.t)) + ' °C', q.length > 0]);
+  }
+  const pr = todos(/([\d.,]+)\s*bar\b/g, ob).map((m) => num(m[1])).filter((x) => x > 0), pm = (t.match(/presi[óo]n[^.]{0,30}superior a ([\d.,]+) bar/i) || [])[1];
+  if (pr.length && pm) { const baja = Math.min(...pr) < num(pm); if (baja) l.push('Presión de lavado baja: ' + rango(pr) + ' bar, cuando debería estar por encima de ' + pm + ' bar.'); dat.push(['Presión', 'Más de ' + pm + ' bar', rango(pr) + ' bar', '', baja]); }
+  const fr = ob.replace(/\bpH\s+(\d)/g, 'pH $1').split(/(?<=[a-záéíóúñ)])\.\s+(?=[A-ZÁÉÍÓÚ])|:\s+(?=Se )/).map((x) => x.trim()).filter(Boolean);
+  const mete = (x) => { x = x.replace(/^[•\s]+/, ''); x = x[0].toUpperCase() + x.slice(1) + (/\.$/.test(x) ? '' : '.'); if (!l.includes(x)) l.push(x); };
+  fr.forEach((x) => {
+    const p = plano(x), ph = (x.match(/pH\s*(\d+(?:\s*-\s*\d+)?)/i) || [])[1];
+    if (/aclarado/.test(p) && ph && /elevado|incorrecto/.test(p)) return mete('Aclarado incorrecto: pH ' + ph.replace(/\s/g, '') + ' en guantes y cuchillos');
+    if (/limpieza/.test(p) && /no es correcta/.test(p)) return mete('La limpieza de los guantes y cuchillos no es correcta');
+    if (/obstruid/.test(p)) return mete('Las boquillas o tuberías de paso de agua pueden estar obstruidas');
+    if (/perder agua|pierde|fuga|deteriorad|averi|rot[oa]\b|fallo|incorrect|no funciona/.test(p)) mete(x);
+  });
+  return { obs: 'Informe de Christeyns, con ' + (f.length || 'varias') + ' muestras. Trae también recomendaciones: míralas en el PDF.', l, dat };
+}
 async function preparaLav(k) {
   const d = inf(); lavs(k); let pinto = false;
   for (const x of LAV) {
@@ -353,7 +380,7 @@ async function preparaLav(k) {
     else if (!a.pdf) r.obs = 'No hay PDF. Míralo tú.';
     else {
       if (!pinto) { U.leyendo = 'Leyendo las lavadoras…'; irV('ilav'); pinto = true; await espera(20); }
-      let m = null; try { m = await miraLavadora(await damePdf(k, x[0])); } catch (e) { m = null; }
+      let m = null; try { const b = await damePdf(k, x[0]); m = x[0] === 'cuch' ? miraCuchillos(await textoPdf(b, 20)) : await miraLavadora(b); } catch (e) { m = null; }
       if (!m) r.obs = 'No sé leer este informe. Míralo tú.'; else { r.obs = m.obs; r.dat = m.dat; r.inc = m.l.join('\n'); if (!m.l.length) { r.rev = false; r.est = 'OK'; } }
     }
     d.lav[k] = d.lav[k] || {}; d.lav[k][x[0]] = r;
@@ -367,7 +394,7 @@ const mayus = (t) => t[0].toUpperCase() + t.slice(1);
 const lavFrase = (r) => { const t = r.inc.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => /[.!?]$/.test(x) ? x : x + '.').join(' '), s = medida(r.sap); return (t + (s ? ' ' + s + (/[.!?]$/.test(s) ? '' : '.') : '')).trim(); };
 function correoLav() {
   const k = U.mes, s = U.sec, c = secCorreo(s) || { para: [], cc: [] }, l = lavMal(k, s), mes = nMes(k).toLowerCase(), d = lavs(k), n = SECC.find((x) => x[0] === s)[1], q = l.map((x) => mayus(x[1]));
-  const a = saludo() + '\n\nOs comunico incidencias en ' + (q.length > 1 ? q.slice(0, -1).join(', ') + ' y ' + q[q.length - 1] : q[0]) + (l.some((x) => x[0] === 'cuch') ? '' : ', detectadas por Diversey') + ', correspondientes a la revisión del mes de ' + mes + '.', z = 'Un saludo.\n' + DB.firma;
+  const a = saludo() + '\n\nOs comunico incidencias en ' + (q.length > 1 ? q.slice(0, -1).join(', ') + ' y ' + q[q.length - 1] : q[0]) + ', detectadas por ' + [l.some((x) => x[0] !== 'cuch') ? 'Diversey' : '', l.some((x) => x[0] === 'cuch') ? 'Christeyns' : ''].filter(Boolean).join(' y ') + ', correspondientes a la revisión del mes de ' + mes + '.', z = 'Un saludo.\n' + DB.firma;
   return { l, n, a, z, para: c.para, cc: c.cc || [], asunto: 'Incidencias ' + (l.length === 1 ? l[0][1] : 'lavadoras ' + n) + ' ' + mes + ' ' + k.slice(0, 4), hueco: a + '\n\n\n\n' + z,
     texto: a + '\n\n' + l.map((x) => mayus(x[1]) + '.\n' + lavFrase(d[x[0]])).join('\n\n') + '\n\n' + z };
 }
